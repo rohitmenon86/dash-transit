@@ -6,6 +6,10 @@ A lightweight Linux desktop widget and notification daemon that tracks live publ
 
 The current notification service runs inside the GNOME Shell extension.
 
+![DASH desktop demo with journey preview, reachable tray departure and station groups in Bonn](docs/screenshots/dash.png)
+
+*Demonstration using example locations in Bonn Poppelsdorf and Beuel.*
+
 A GNOME Shell desktop and panel widget for Ubuntu 20.04 that shows:
 
 1. **Departures from stops near your current location** (nearest stops resolved from your coordinates),
