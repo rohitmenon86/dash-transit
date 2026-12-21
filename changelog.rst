@@ -6,6 +6,11 @@ All notable changes to the Public Transport Widget are documented here.
 Unreleased
 ----------
 
+* Station grouping and tray recommendations now use the selected commute itinerary.
+  The nearest reachable stop serving a confirmed journey takes precedence, and
+  central-station priority applies when the earliest-arriving journey traverses it.
+  Journeys on the same side of the centre retain destination-specific priority.
+
 * Tray selection now uses the nearest reachable stop, with centre-bound departures
   preferred at that stop. Configurable walking estimates and margin exclude
   departures that are too soon to reach without additional network requests.

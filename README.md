@@ -129,9 +129,12 @@ of provider approval.
 
 The tray compares station distances relative to the selected Home or Work origin,
 or the current position in Auto mode. A departure must allow the configured minimum
-departure lead and estimated walking time plus a margin. If the closest station has
-no eligible departure, the next closest station is considered. At the selected station
-centre-bound departures take priority, with chronological ordering within each group.
+departure lead and estimated walking time plus a margin. DASH first chooses the
+nearest reachable stop with a departure matching the first transit leg of an
+upcoming journey to the selected destination. When none match, the tray shows a
+reachable nearby departure, preferring centre-bound services if the centre is
+relevant to the commute. The accessible tray label identifies general nearby
+departures and confirmed journey matches.
 
 General preferences expose the walking estimate: default speed 1.2 m/s, straight-line
 distance multiplier 1.3, and one minute of additional margin. The estimate uses the
@@ -146,12 +149,18 @@ In Stops preferences, search for your central station and select **Set centre**.
 The Bonn preset uses Bonn Hbf. One cached arrival-window query matches the actual
 trip IDs of vehicles arriving at the hub **after** the displayed boarding departure.
 This also catches trips with a different final destination that pass through the hub.
-The station distance order is preserved and matching departures are placed first.
-Departures at the hub itself retain their normal chronological order.
-The 90-minute configured arrival horizon bounds the positive matches; trips without
-a matching arrival in that window are placed with other departures. The search
+The station distance order is preserved, with departures matching planned first
+transit legs grouped under **Toward Home** or **Toward Work**. The centre-bound
+group comes next when the earliest-arriving usable journey actually traverses
+the centre. This also handles journeys between locations on the same side of
+the centre, including services that continue to the hub after the planned
+alighting stop. When the selected commute has no usable itinerary, centre
+priority is omitted. In Auto mode without a detected direction, the configured
+centre remains the general departure priority. Departures from the hub itself
+are excluded from the centre-bound group.
+The 90-minute configured arrival horizon bounds the hub matches. The search
 does not make separate requests for each trip. If the central lookup fails, the
-error is shown and the normal station order remains.
+error is shown and centre-bound grouping is omitted.
 
 ### Manual addresses
 

@@ -579,6 +579,70 @@ section('distance-aware tray selection');
   checkEqual('cancelled service is excluded', board.trayDeparture([station('near', 100, [cancelled])], settings, now), null);
 }
 
+section('journey-aware grouping on the same side of the centre');
+{
+  const board = imports.ptwBoard;
+  const now = Date.parse('2026-12-21T17:00:00Z');
+  const iso = minute => new Date(now + minute * 60000).toISOString();
+  const values = {
+    'minimum-departure-minutes': 5, 'tray-walking-speed': 1.2,
+    'tray-walking-distance-factor': 1.3, 'tray-walking-buffer-minutes': 1,
+  };
+  const settings = { get_int: k => values[k], get_double: k => values[k],
+    get_string: () => '' };
+  const makeDeparture = (tripId, minute, line) => PtwApi.normalizeStopTime({
+    tripId, realTime: true, mode: 'BUS', routeShortName: line,
+    place: { departure: iso(minute), cancelled: false },
+  });
+  const a = { id: 'near', name: 'Nearby public stop', latitude: 50.731, longitude: 7.09 };
+  const b = { id: 'farther', name: 'Farther public stop', latitude: 50.732, longitude: 7.09 };
+  const hub = { id: 'hbf', name: 'Central station' };
+  const endpoints = { from: a, to: { id: 'destination', name: 'Other public stop', latitude: 50.733, longitude: 7.09 } };
+  const trip = (tripId, viaHub, endMinute, boarding = b) => PtwApi.normalizeItinerary({
+    startTime: iso(12), endTime: iso(endMinute), legs: [{
+      mode: 'BUS', routeShortName: '1', tripId,
+      startTime: iso(12), endTime: iso(endMinute),
+      from: { stopId: boarding.id, name: boarding.name },
+      to: { stopId: endpoints.to.id, name: endpoints.to.name },
+      intermediateStops: viaHub ? [{ stopId: hub.id, name: hub.name }] : [],
+    }],
+  });
+  const inbound = makeDeparture('hub-bound', 6, '9');
+  const local = makeDeparture('local', 12, '1');
+  const state = {
+    coordinates: a, nearby: null,
+    connections: [{ key: 'work-home', from: a, to: endpoints.to, endpoints,
+      itineraries: [trip('local', false, 24), trip('slowViaHub', true, 39)] }],
+    priority: { hub, error: null, arrivals: [
+      { tripId: 'hub-bound', arrivalIso: iso(18) },
+      { tripId: 'local', arrivalIso: iso(35) },
+    ] },
+    favourites: [{ spec: a, departures: [inbound] }, { spec: b, departures: [local] }],
+  };
+
+  let rows = board.stations(state, 'work-home', settings, now);
+  checkEqual('same-side journey does not prioritize unrelated hub-bound service', rows[0].priorityDepartures.length, 0);
+  checkEqual('service continuing to the hub after planned alighting matches actual journey', rows[1].commuteDepartures[0].tripId, 'local');
+  checkEqual('fastest homeward journey avoids hub despite slower hub alternative', rows[1].priorityDepartures.length, 0);
+  let selected = board.trayDeparture(rows, settings, now);
+  checkEqual('tray chooses slightly farther reachable stop serving home journey', selected.station.id, b.id);
+  checkEqual('tray chooses confirmed journey service', selected.departure.tripId, 'local');
+  state.connections[0].itineraries = [trip('local', true, 24)];
+  rows = board.stations(state, 'work-home', settings, now);
+  checkEqual('hub-bound grouping remains when actual journey traverses the hub', rows[0].priorityDepartures[0].tripId, 'hub-bound');
+  checkEqual('intermediate hub stop retained by itinerary normalization',
+    state.connections[0].itineraries[0].legs[0].stops[1].id, 'hbf');
+  state.connections[0].itineraries[0].legs[0].startIso = iso(4);
+  rows = board.stations(state, 'work-home', settings, now);
+  checkEqual('journey departing before the minimum lead does not establish hub relevance', rows[0].priorityDepartures.length, 0);
+  checkEqual('expired journey cannot establish a commute match', rows[1].commuteDepartures.length, 0);
+  state.connections[0].itineraries = [];
+  rows = board.stations(state, 'work-home', settings, now);
+  checkEqual('no verified commute plan does not assume the hub is relevant', rows[0].priorityDepartures.length, 0);
+  selected = board.trayDeparture(rows, settings, now);
+  checkEqual('general nearby fallback is identified as such', selected.journeyMatch, false);
+}
+
 print('\npassed: ' + passed + ', failed: ' + failed);
 if (failed > 0)
   System.exit(1);
