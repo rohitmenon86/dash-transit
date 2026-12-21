@@ -1,0 +1,14 @@
+# Build artifacts
+schemas/gschemas.compiled
+__pycache__/
+
+
+# Local-only personal configuration, design references and session notes
+.agent/
+.agents/
+.codex/
+.aws/
+docs/SESSION_SUMMARY.md
+docs/RECENT_COMMITS.md
+scripts/apply-local-preset.sh
+images/

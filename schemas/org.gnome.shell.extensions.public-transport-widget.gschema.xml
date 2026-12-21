@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Settings for the Public Transport Widget (GNOME Shell extension).
+
+  Every tunable value used by the extension lives here. The JavaScript modules
+  read these keys only; they do not hardcode endpoints, intervals or counts.
+-->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.public-transport-widget"
+          path="/org/gnome/shell/extensions/public-transport-widget/">
+    <key name="home-origin" type="s">
+      <default>""</default>
+      <summary>Home address coordinates, latitude,longitude</summary>
+      <description>Optional. Empty explicitly uses the configured home stop coordinates.</description>
+    </key>
+    <key name="work-origin" type="s">
+      <default>""</default>
+      <summary>Work address coordinates, latitude,longitude</summary>
+      <description>Optional. Empty explicitly uses the configured work stop coordinates.</description>
+    </key>
+    <key name="station-origin" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="home-work"/>
+        <choice value="work-home"/>
+      </choices>
+      <default>"auto"</default>
+      <summary>Automatic location or explicitly selected departure origin</summary>
+    </key>
+    <key name="alert-enabled" type="b">
+      <default>false</default>
+      <summary>Enable evening door-to-door commute notifications</summary>
+    </key>
+    <key name="alert-start-hour" type="i">
+      <default>18</default>
+      <range min="0" max="23"/>
+      <summary>Earliest local hour for the commute alert</summary>
+    </key>
+    <key name="alert-interval-minutes" type="i">
+      <default>30</default>
+      <range min="5" max="120"/>
+      <summary>Minutes between alert checks and departure search window</summary>
+    </key>
+    <key name="alert-ready-minutes" type="i">
+      <default>10</default>
+      <range min="0" max="60"/>
+      <summary>Minimum minutes to prepare before leaving the work address</summary>
+    </key>
+    <key name="alert-max-duration-minutes" type="i">
+      <default>35</default>
+      <range min="5" max="180"/>
+      <summary>Maximum door-to-door journey duration, including walking</summary>
+    </key>
+    <key name="alert-max-transfers" type="i">
+      <default>1</default>
+      <range min="0" max="6"/>
+      <summary>Maximum transit transfers for a notification</summary>
+    </key>
+    <key name="alert-search-count" type="i">
+      <default>6</default>
+      <range min="1" max="12"/>
+      <summary>Requested number of candidate journeys for each alert check</summary>
+    </key>
+    <key name="alert-consented-provider" type="s">
+      <default>""</default>
+      <summary>Provider explicitly permitted to receive both address coordinates</summary>
+    </key>
+    <key name="alert-last-check" type="d">
+      <default>0.0</default>
+      <summary>Time of the last evening check, in epoch milliseconds</summary>
+    </key>
+    <key name="alert-last-trip" type="s">
+      <default>""</default>
+      <summary>Identity of the last notified boarding</summary>
+    </key>
+    <key name="display-refresh-interval-seconds" type="i">
+      <default>30</default>
+      <range min="15" max="60"/>
+      <summary>Seconds between local countdown updates without network access</summary>
+    </key>
+    <key name="priority-stop" type="s">
+      <default>""</default>
+      <summary>Optional central station for departure priority grouping</summary>
+      <description>Stop spec "label|stop name|stop id". Empty disables grouping.</description>
+    </key>
+    <key name="priority-arrival-refresh-seconds" type="i">
+      <default>600</default>
+      <range min="300" max="3600"/>
+      <summary>Seconds between central station arrival searches</summary>
+    </key>
+    <key name="priority-arrival-window-minutes" type="i">
+      <default>90</default>
+      <range min="30" max="180"/>
+      <summary>Arrival horizon at the central station for trip matching</summary>
+    </key>
+    <key name="home-address" type="s">
+      <default>""</default>
+      <summary>Manually resolved home address label</summary>
+    </key>
+    <key name="work-address" type="s">
+      <default>""</default>
+      <summary>Manually resolved work address label</summary>
+    </key>
+    <key name="fixed-address" type="s">
+      <default>""</default>
+      <summary>Manually resolved fixed location address label</summary>
+    </key>
+    <key name="desktop-width" type="i">
+      <default>420</default>
+      <range min="340" max="800"/>
+      <summary>Desktop card width in logical pixels</summary>
+    </key>
+    <key name="desktop-margin" type="i">
+      <default>32</default>
+      <range min="0" max="120"/>
+      <summary>Distance from top and right of the primary work area in logical pixels</summary>
+    </key>
+    <key name="provider-base-url" type="s">
+      <default>"https://api.transitous.org/api/v1"</default>
+      <summary>Base URL of a MOTIS/Transitous compatible API</summary>
+      <description>
+        The client appends /geocode, /reverse-geocode, /stoptimes and /plan to
+        this URL. Any MOTIS v1 compatible instance can be used.
+      </description>
+    </key>
+    <key name="refresh-interval-seconds" type="i">
+      <default>120</default>
+      <range min="15" max="3600"/>
+      <summary>Minimum seconds between departure queries for the same stop</summary>
+    </key>
+    <key name="journey-refresh-interval-seconds" type="i">
+      <default>600</default>
+      <range min="300" max="3600"/>
+      <summary>Minimum seconds between journey queries for the same direction</summary>
+    </key>
+    <key name="nearby-refresh-interval-seconds" type="i">
+      <default>600</default>
+      <range min="60" max="3600"/>
+      <summary>Seconds to reuse nearby station identities while the origin remains stable</summary>
+    </key>
+    <key name="nearby-movement-metres" type="i">
+      <default>100</default>
+      <range min="0" max="1000"/>
+      <summary>Movement threshold for new nearby searches in GeoClue mode</summary>
+    </key>
+    <key name="request-timeout-seconds" type="i">
+      <default>15</default>
+      <range min="3" max="60"/>
+      <summary>Per-request timeout in seconds (HTTP and GeoClue)</summary>
+    </key>
+    <key name="minimum-departure-minutes" type="i">
+      <default>5</default>
+      <range min="0" max="60"/>
+      <summary>Minimum minutes until a displayed station departure</summary>
+    </key>
+    <key name="departures-per-stop" type="i">
+      <default>5</default>
+      <range min="1" max="20"/>
+      <summary>Number of departures shown per stop</summary>
+    </key>
+    <key name="connections-per-pair" type="i">
+      <default>6</default>
+      <range min="1" max="6"/>
+      <summary>Number of connections shown per direction</summary>
+    </key>
+    <key name="nearby-stops-count" type="i">
+      <default>3</default>
+      <range min="1" max="5"/>
+      <summary>Number of stops resolved around the current location</summary>
+    </key>
+    <key name="show-nearby-departures" type="b">
+      <default>true</default>
+      <summary>Show departures from stops near the current location</summary>
+    </key>
+    <key name="show-favourite-departures" type="b">
+      <default>true</default>
+      <summary>Show departures from the configured favourite stops</summary>
+    </key>
+    <key name="show-connections" type="b">
+      <default>true</default>
+      <summary>Show connections between the home and work stops</summary>
+    </key>
+    <key name="favourite-stops" type="as">
+      <default>[]</default>
+      <summary>Stops whose departures are always shown</summary>
+      <description>
+        Each entry uses the format "label|stop name|stop id".
+        Example: "Work|Bonn Kaufmannstr.|de-DELFI_de:05314:61467:2:21".
+      </description>
+    </key>
+    <key name="home-stop" type="s">
+      <default>""</default>
+      <summary>Stop used as the home endpoint of the connection search</summary>
+      <description>Format "label|stop name|stop id"; empty disables connections.</description>
+    </key>
+    <key name="work-stop" type="s">
+      <default>""</default>
+      <summary>Stop used as the work endpoint of the connection search</summary>
+      <description>Format "label|stop name|stop id"; empty disables connections.</description>
+    </key>
+    <key name="location-mode" type="s">
+      <default>"geoclue"</default>
+      <summary>Source for the current location: "geoclue", "fixed" or "off"</summary>
+      <description>
+        "geoclue" asks GeoClue2 (requires Settings -> Privacy -> Location).
+        "fixed" uses fixed-latitude/fixed-longitude.
+        "off" disables the nearby-stops section.
+        No mode silently falls back to another one.
+      </description>
+    </key>
+    <key name="fixed-latitude" type="d">
+      <default>0.0</default>
+      <range min="-90.0" max="90.0"/>
+      <summary>Latitude used when location-mode is "fixed"</summary>
+    </key>
+    <key name="fixed-longitude" type="d">
+      <default>0.0</default>
+      <range min="-180.0" max="180.0"/>
+      <summary>Longitude used when location-mode is "fixed"</summary>
+    </key>
+    <key name="geoclue-accuracy" type="s">
+      <default>"neighborhood"</default>
+      <summary>GeoClue accuracy level name</summary>
+      <description>
+        One of "country", "city", "neighborhood", "street", "exact".
+        Stored as a name because the GeoClue enum values are not sequential
+        (CITY=4, NEIGHBORHOOD=5, STREET=6, EXACT=8).
+      </description>
+    </key>
+    <key name="geoclue-desktop-id" type="s">
+      <default>"org.gnome.Shell"</default>
+      <summary>Desktop id reported to GeoClue2</summary>
+      <description>
+        GeoClue2 authorises clients by desktop id. The value must match an
+        installed .desktop file, otherwise GeoClue rejects the request.
+      </description>
+    </key>
+  </schema>
+</schemalist>

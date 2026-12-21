@@ -1,0 +1,10 @@
+{
+  "name": "DASH",
+  "description": "DASH Alerts you to Scoot Home. A lightweight Linux desktop widget and notification daemon that tracks live public transit departures (via the Transitous API) and reminds you after 6 PM when to catch your ride home. The notification service currently runs inside GNOME Shell.",
+  "uuid": "public-transport-widget@rohit.local",
+  "settings-schema": "org.gnome.shell.extensions.public-transport-widget",
+  "shell-version": [
+    "3.36"
+  ],
+  "url": "https://github.com/rohitmenon86/dash"
+}
