@@ -6,6 +6,9 @@ All notable changes to the Public Transport Widget are documented here.
 Unreleased
 ----------
 
+* Tray selection now uses the nearest reachable stop, with centre-bound departures
+  preferred at that stop. Configurable walking estimates and margin exclude
+  departures that are too soon to reach without additional network requests.
 * Added optional pre-rain commute alerts from 16:00, with approximate-location
   Open-Meteo forecasts, configurable intensity and arrival deadline, duplicate
   suppression, and walking-inclusive journey recommendations.

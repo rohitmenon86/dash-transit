@@ -283,6 +283,9 @@ var PtwPrefsPage = class PtwPrefsPage {
     section.add(Gtk.LinkButton.new_with_label('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors'));
     this._intSpin(section, 'Request timeout (s)', 'request-timeout-seconds', 3, 60, 1);
     this._buildModeOverrides(section);
+    this._doubleSpin(section, 'Tray walking speed (m/s)', 'tray-walking-speed', 0.3, 3.0, 0.1, 1);
+    this._doubleSpin(section, 'Tray walking distance factor', 'tray-walking-distance-factor', 1.0, 3.0, 0.1, 1);
+    this._intSpin(section, 'Tray walking margin (min)', 'tray-walking-buffer-minutes', 0, 15, 1);
     this._intSpin(section, 'Minimum departure lead (min)', 'minimum-departure-minutes', 0, 60, 1);
     this._intSpin(section, 'Departures per stop', 'departures-per-stop', 1, 20, 1);
     this._intSpin(section, 'Nearby stops', 'nearby-stops-count', 1, 5, 1);

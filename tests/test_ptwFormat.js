@@ -541,6 +541,44 @@ section('provider-specific vehicle display correction');
   checkEqual('journey text uses the explicit display correction', PtwFormat.lineLabel(entry, settings), 'U-Bahn 66');
 }
 
+section('distance-aware tray selection');
+{
+  const board = imports.ptwBoard;
+  const now = Date.parse('2026-12-21T17:00:00Z');
+  const config = {
+    'tray-walking-speed': 1.2, 'tray-walking-distance-factor': 1.3,
+    'tray-walking-buffer-minutes': 1, 'minimum-departure-minutes': 5,
+  };
+  const settings = { get_int: key => config[key], get_double: key => config[key] };
+  const entry = (line, minutes) => ({
+    line, departureIso: new Date(now + minutes * 60000).toISOString(), cancelled: false,
+  });
+  const station = (id, metres, departures, priorityDepartures = []) => ({
+    id, name: id, metres, departures, priorityDepartures,
+  });
+  const nearOther = entry('605', 6);
+  const nearCentre = entry('66', 12);
+  const farCentre = entry('608', 7);
+  const near = station('near', 120, [nearCentre, nearOther], [nearCentre]);
+  const far = station('far', 900, [farCentre], [farCentre]);
+  let selected = board.trayDeparture([far, near], settings, now);
+  checkEqual('closest reachable station beats earlier farther departure', selected.station.id, 'near');
+  checkEqual('centre service preferred at selected station', selected.departure.line, '66');
+  checkEqual('walking estimate incorporates distance factor and speed', selected.walkingMinutes, 3);
+  const tooSoon = entry('66', 5);
+  const later = entry('605', 14);
+  selected = board.trayDeparture([station('walk', 600, [tooSoon, later], [tooSoon])], settings, now);
+  checkEqual('unreachable centre departure excluded in favour of feasible local departure', selected.departure.line, '605');
+  selected = board.trayDeparture([station('near', 120, [entry('1', 4)]), station('far', 350, [entry('2', 10)])], settings, now);
+  checkEqual('next closest station used when first station has no eligible departure', selected.station.id, 'far');
+  checkEqual('unknown distance is not silently treated as reachable',
+    board.trayDeparture([station('unknown', null, [entry('3', 10)])], settings, now), null);
+  checkEqual('five-minute minimum applies even at the stop',
+    board.trayDeparture([station('here', 0, [entry('4', 4)])], settings, now), null);
+  const cancelled = Object.assign(entry('66', 15), { cancelled: true });
+  checkEqual('cancelled service is excluded', board.trayDeparture([station('near', 100, [cancelled])], settings, now), null);
+}
+
 print('\npassed: ' + passed + ', failed: ' + failed);
 if (failed > 0)
   System.exit(1);

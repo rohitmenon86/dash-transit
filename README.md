@@ -91,8 +91,9 @@ Change **Desktop card width** (`desktop-width`, 420 logical pixels) and **Deskto
 
 ## How the widget behaves
 
-* The top bar shows the mode icon, line and countdown of the next preferred departure,
-  or the next available departure when no preferred trip is present. Click it to open
+* The top bar shows the mode icon, line and countdown from the closest reachable stop.
+  From that stop DASH prefers its next confirmed centre-bound service when one is
+  reachable, and otherwise chooses its earliest reachable departure. Click it to open
   the same two Ubuntu-coloured cards as on the desktop.
 * The cards share a single data service and origin setting. Each view retains its own
   expanded station rows. Use the gear in the station header to open preferences.
@@ -123,6 +124,21 @@ changes and restarts can initiate extra requests. The [Transitous usage policy](
 asks clients with over 720 costly routing requests per day or many users to coordinate
 with the service. This does not constitute a guaranteed request quota or an assurance
 of provider approval.
+
+### Reachable tray departure
+
+The tray compares station distances relative to the selected Home or Work origin,
+or the current position in Auto mode. A departure must allow the configured minimum
+departure lead and estimated walking time plus a margin. If the closest station has
+no eligible departure, the next closest station is considered. At the selected station
+centre-bound departures take priority, with chronological ordering within each group.
+
+General preferences expose the walking estimate: default speed 1.2 m/s, straight-line
+distance multiplier 1.3, and one minute of additional margin. The estimate uses the
+station distance already available to DASH; real pedestrian routes, barriers and
+individual walking speeds can differ. No additional routing API calls are made.
+When the origin is unknown, the indicator asks the user to choose one instead of
+selecting a faraway stop. The station board retains its existing departure rows.
 
 ### Central station grouping
 
