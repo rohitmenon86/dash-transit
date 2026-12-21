@@ -21,9 +21,9 @@ EOF
 
 install_extension() {
     mkdir -p "${DEST_DIR}"
-    rm -rf "${DEST_DIR}/lib" "${DEST_DIR}/schemas"
+    rm -rf "${DEST_DIR}/lib" "${DEST_DIR}/schemas" "${DEST_DIR}/icons"
     cp -R "${SRC_DIR}/stylesheet.css" "${SRC_DIR}/metadata.json" "${SRC_DIR}/extension.js" "${SRC_DIR}/prefs.js" "${DEST_DIR}/"
-    cp -R "${SRC_DIR}/lib" "${SRC_DIR}/schemas" "${DEST_DIR}/"
+    cp -R "${SRC_DIR}/lib" "${SRC_DIR}/schemas" "${SRC_DIR}/icons" "${DEST_DIR}/"
 
     # --strict turns schema warnings into errors so a broken schema fails here.
     glib-compile-schemas --strict --targetdir="${DEST_DIR}/schemas" "${DEST_DIR}/schemas"

@@ -44,7 +44,11 @@ echo "== 6. live service integration test =="
 PTW_SCHEMA_DIR="${SCHEMA_DIR}" GSETTINGS_BACKEND=memory gjs tests/test_service_live.js
 
 echo
-echo "== 7. preferences widget build =="
+echo "== 7. live approximate-weather check =="
+PTW_SCHEMA_DIR="${SCHEMA_DIR}" GSETTINGS_BACKEND=memory gjs tests/test_weather_live.js
+
+echo
+echo "== 8. preferences widget build =="
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
     gjs tests/test_prefs_build.js
 else

@@ -6,6 +6,13 @@ All notable changes to the Public Transport Widget are documented here.
 Unreleased
 ----------
 
+* Added optional pre-rain commute alerts from 16:00, with approximate-location
+  Open-Meteo forecasts, configurable intensity and arrival deadline, duplicate
+  suppression, and walking-inclusive journey recommendations.
+* Added original front-facing double-decker, tram, blue U, green S and steam
+  locomotive icons, including their reproducible generator.
+* Added provider-scoped vehicle-mode display corrections. The Bonn demonstration
+  corrects regular Stadtbahn 66 without changing the raw routing data.
 * First public source release under GPL-3.0-or-later, with public station examples,
   provider attribution and project contact URL.
 * Added independent request caches: departures two minutes, journeys and nearby stop

@@ -434,6 +434,113 @@ section('transport icons and actual central-station direction');
     .map(PtwFormat.modeIcon)).size === 4);
 }
 
+section('pre-rain weather forecast');
+{
+  const Weather = imports.ptwWeather;
+  const Alerts = imports.ptwAlerts;
+  const now = new Date(2026, 11, 21, 16, 0).getTime();
+  const values = {
+    'weather-enabled': true, 'show-connections': true, 'station-origin': 'work-home',
+    'weather-start-hour': 16, 'weather-check-interval-minutes': 15,
+    'weather-lookahead-minutes': 60, 'weather-heavy-rain-rate': 7.5,
+    'weather-last-check': 0, 'weather-last-alert-start': 0, 'weather-last-alert-end': 0,
+    'weather-provider-url': 'https://api.open-meteo.com/v1',
+    'weather-consented-provider': 'https://api.open-meteo.com/v1',
+    'work-origin': '50.731956,7.0973644', 'home-origin': '50.738205,7.1278625',
+    'alert-ready-minutes': 10, 'alert-interval-minutes': 30,
+    'alert-max-duration-minutes': 35, 'alert-max-transfers': 1, 'alert-last-trip': '',
+  };
+  const settings = { get_boolean: k => values[k], get_string: k => values[k],
+    get_int: k => values[k], get_double: k => values[k] };
+  const state = { connections: [] };
+  checkEqual('weather check starts at 16:00 local time', Weather.secondsUntilCheck(settings, state, now - 60000), 60);
+  checkEqual('first forecast check is due at 16:00', Weather.secondsUntilCheck(settings, state, now), 0);
+  values['weather-last-check'] = now;
+  checkEqual('next forecast check is 15 minutes later', Weather.secondsUntilCheck(settings, state, now), 900);
+  values['station-origin'] = 'home-work';
+  checkEqual('Home selection disables weather checks', Weather.secondsUntilCheck(settings, state, now), null);
+  values['station-origin'] = 'work-home';
+
+  const request = Weather.request(settings);
+  check('forecast receives only rounded coordinates, deduplicated to one cell',
+    request.params.latitude === '50.7' && request.params.longitude === '7.1' && request.count === 1);
+  values['weather-consented-provider'] = '';
+  let denied = false;
+  try { Weather.request(settings); } catch (error) { denied = true; }
+  check('weather provider consent is required', denied);
+
+  // The timestamps denote the END of each 15-minute accumulation interval.
+  const raw = {
+    minutely_15_units: { rain: 'mm', showers: 'mm' },
+    minutely_15: {
+      time: [0, 15, 30, 45, 60, 75, 90].map(minutes => (now + minutes * 60000) / 1000),
+      rain: [0, 0, 0, 1, 2, 0, 0],
+      showers: [0, 0, 0, 0.875, 0, 0, 0],
+    },
+  };
+  const intervals = Weather.normalizeForecast(raw, 1);
+  const event = Weather.selectEpisode(intervals, settings, now);
+  checkEqual('exact 7.5 mm/h threshold is eligible; onset is interval start', event.start, now + 30 * 60000);
+  checkEqual('adjacent heavy intervals combine as one event', event.end, now + 60 * 60000);
+  checkEqual('peak rain rate uses fifteen-minute rain plus showers', event.rate, 8);
+  checkEqual('already ongoing rain is not a pre-rain alert', Weather.selectEpisode(intervals, settings, now + 35 * 60000), null);
+  values['weather-last-alert-start'] = event.start;
+  values['weather-last-alert-end'] = event.end;
+  checkEqual('notified rain event is suppressed', Weather.selectEpisode(intervals, settings, now), null);
+  const shifted = Object.assign({}, event, { start: event.start + 15 * 60000, end: event.end + 15 * 60000 });
+  check('overlapping forecast update also suppressed', Weather.alreadyAlerted(settings, shifted));
+  let invalid = false;
+  try {
+    Weather.normalizeForecast(Object.assign({}, raw, { minutely_15: Object.assign({}, raw.minutely_15, { rain: [null] }) }), 1);
+  } catch (error) { invalid = true; }
+  check('missing rain data is an explicit failure', invalid);
+  check('weather notification identifies forecast source', Weather.message({ event, candidate: null }, now).includes('open-meteo.com'));
+
+  const iso = minute => new Date(now + minute * 60000).toISOString();
+  const journey = {
+    startIso: iso(12), endIso: iso(32), transfers: 0,
+    legs: [
+      { mode: 'WALK', line: '', tripId: null, cancelled: false, startIso: iso(12), endIso: iso(17) },
+      { mode: 'BUS', line: '607', tripId: 'trip-rain', cancelled: false, fromStopId: 'stop',
+        fromName: 'Kaufmannstr.', scheduledStartIso: iso(17), startIso: iso(17), endIso: iso(30) },
+      { mode: 'WALK', line: '', tripId: null, cancelled: false, startIso: iso(30), endIso: iso(32) },
+    ],
+  };
+  checkEqual('rain deadline excludes journey arriving after the required margin',
+    Alerts.select([journey], settings, now, { deadline: now + 25 * 60000 }), null);
+  check('journey before forecast deadline is accepted',
+    !!Alerts.select([journey], settings, now, { deadline: now + 40 * 60000 }));
+}
+
+section('bundled vehicle icons');
+{
+  const icons = {
+    BUS: 'bus.png', TRAM: 'tram.png', SUBWAY: 'subway.png',
+    METRO: 'suburban.png', SUBURBAN: 'suburban.png', REGIONAL_RAIL: 'train.png',
+  };
+  Object.keys(icons).forEach(mode => checkEqual('mode asset ' + mode, PtwFormat.modeAsset(mode), icons[mode]));
+  for (const asset of new Set(Object.values(icons))) {
+    check('bundled icon exists: ' + asset, GLib.file_test('icons/' + asset, GLib.FileTest.IS_REGULAR));
+  }
+}
+
+section('provider-specific vehicle display correction');
+{
+  const provider = 'https://api.transitous.org/api/v1';
+  const routeId = 'de-DELFI_de:vrs:66:103_3';
+  const settings = { get_string: () => provider,
+    get_strv: () => [provider + '|' + routeId + '|SUBWAY'] };
+  const entry = PtwApi.normalizeStopTime({ routeId, routeShortName: '66', mode: 'BUS',
+    realTime: true, place: { departure: '2026-12-21T17:10:00Z' } });
+  checkEqual('provider source mode is preserved', entry.mode, 'BUS');
+  checkEqual('confirmed regular Stadtbahn 66 shows blue U', PtwFormat.displayMode(entry, settings), 'SUBWAY');
+  const replacement = Object.assign({}, entry, { routeId: 'de-DELFI_de:vrs:BE66:103_3', line: 'BE66' });
+  checkEqual('replacement bus keeps bus icon', PtwFormat.displayMode(replacement, settings), 'BUS');
+  checkEqual('same numbered route from another provider remains unchanged',
+    PtwFormat.displayMode(entry, { get_string: () => 'https://other.invalid', get_strv: settings.get_strv }), 'BUS');
+  checkEqual('journey text uses the explicit display correction', PtwFormat.lineLabel(entry, settings), 'U-Bahn 66');
+}
+
 print('\npassed: ' + passed + ', failed: ' + failed);
 if (failed > 0)
   System.exit(1);

@@ -16,6 +16,7 @@ const Me = ExtensionUtils.getCurrentExtension();
 imports.searchPath.unshift(Me.dir.get_child('lib').get_path());
 
 const Alerts = imports.ptwAlerts;
+const Weather = imports.ptwWeather;
 const PtwDesktop = imports.ptwDesktop;
 const PtwIndicator = imports.ptwIndicator;
 const PtwService = imports.ptwService;
@@ -73,6 +74,7 @@ function enable() {
   _stateHandler = () => {
     _indicator.update();
     _desktop.update();
+    _notifyRain();
     _notifyCommute();
   };
   _service.connect(_stateHandler);
@@ -103,15 +105,45 @@ function _notifyCommute() {
   if (candidate.start - Date.now() < _settings.get_int('alert-ready-minutes') * 60000)
     return;
 
+  _showAlert('DASH · Good connection home', Alerts.message(candidate, _settings));
+  _settings.set_string('alert-last-trip', candidate.trip);
+}
+
+/** Show a new pre-rain warning, even when no feasible journey was found. */
+function _notifyRain() {
+  const state = _service.getState();
+  const rain = state.rainAlert;
+  if (!rain || state.loading || !Weather.atWork(_settings, state) ||
+      Weather.alreadyAlerted(_settings, rain.event))
+    return;
+  const now = Date.now();
+  if (rain.event.end <= now)
+    return;
+  const alert = Object.assign({}, rain);
+  if (rain.event.start <= now) {
+    alert.candidate = null;
+    alert.reason = 'The forecast window may already be underway. Check conditions before leaving.';
+  } else if (alert.candidate &&
+      alert.candidate.start - now < _settings.get_int('alert-ready-minutes') * 60000) {
+    alert.candidate = null;
+    alert.reason = 'No recommended departure still allows the configured preparation time.';
+  }
+  _showAlert('DASH · Heavy rain forecast', Weather.message(alert, now, _settings));
+  _settings.set_double('weather-last-alert-start', rain.event.start);
+  _settings.set_double('weather-last-alert-end', rain.event.end);
+  if (alert.candidate)
+    _settings.set_string('alert-last-trip', alert.candidate.trip);
+}
+
+/** Display a GNOME notification from the shared DASH source. */
+function _showAlert(title, body) {
   if (!_alertSource) {
     _alertSource = new MessageTray.Source('DASH', 'alarm-symbolic');
     _alertSource.connect('destroy', () => { _alertSource = null; });
     Main.messageTray.add(_alertSource);
   }
-  const notification = new MessageTray.Notification(_alertSource,
-    'DASH · Good connection home', Alerts.message(candidate));
+  const notification = new MessageTray.Notification(_alertSource, title, body);
   _alertSource.showNotification(notification);
-  _settings.set_string('alert-last-trip', candidate.trip);
 }
 
 /**

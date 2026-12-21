@@ -64,7 +64,7 @@ sh scripts/apply-bonn-preset.sh
 
 This optional script replaces the example Home, Work, fixed-location and favourite
 settings with Bonn Beuel Bf and Bonn Hbf, configures Bonn Hbf as the central station
-and leaves notifications disabled. Replace the demo locations with your own through
+and leaves both evening and rain notifications disabled. Replace the demo locations with your own through
 Preferences. Personal configuration belongs in local GSettings.
 
 ## Desktop cards
@@ -112,6 +112,7 @@ interval before retrying.
 | Nearby stop identities | 600 seconds, or movement above 100 m in GeoClue mode |
 | Central station arrival index | 600 seconds |
 | Evening journey check | 30 minutes while at work after 18:00 |
+| Optional forecast check | 15 minutes while at work after 16:00 |
 | Local countdown display | 30 seconds, without API requests |
 
 Both commute directions request six candidates so there are upcoming journeys between
@@ -188,6 +189,52 @@ If the provider changes,
 toggle the alert checkbox off and on to authorize the new provider. Invalid or missing
 address coordinates and provider failures are reported explicitly.
 
+### Pre-rain commute notifications
+
+Optionally enable **Pre-rain alerts** in Connections preferences. DASH checks the
+forecast while Work is selected, including before the evening commute reminder.
+
+| Setting | Default |
+| --- | --- |
+| First check (local time) | 16:00 |
+| Forecast check interval | 15 min |
+| Upcoming heavy-rain window | 60 min |
+| Heavy rain threshold | 7.5 mm/h equivalent over a 15-minute interval |
+| Desired arrival margin before rain | 5 min |
+
+The [Open-Meteo forecast API](https://open-meteo.com/) provides rain and shower
+accumulations over the preceding 15 minutes. DASH combines these amounts, computes
+an hourly-equivalent intensity and groups consecutive qualifying intervals into
+rain episodes. The notification identifies the first upcoming episode. If a
+journey can reach home before its forecast start minus the arrival margin, DASH
+includes a recommendation with the existing preparation time, duration and
+transfer limits. If no qualifying journey can arrive in time, the weather warning
+still appears with that information. Overlapping forecast episodes are deduplicated.
+
+Rain alerts are independently opt-in and disabled on a fresh install. Only Home and
+Work coordinates rounded to 0.1° (approximately city-level precision) are sent to
+the consented weather provider; matching grids are queried once. Journey suggestions
+reuse the explicit consent for the Transitous address-based planner. Re-enable rain
+alerts if the weather provider changes. Forecasts are estimates for the approximate
+locations, require no weather API key on the non-commercial Open-Meteo service and
+do not represent an official severe-weather warning or a guarantee of dry travel.
+
+### Vehicle pictograms
+
+DASH includes original PNG icons for a front-facing double-decker bus, pantograph
+tram, blue U-Bahn sign, green S-Bahn sign and steam locomotive. The icons can be
+regenerated with `python3 scripts/generate-transport-icons.py` (Pillow is required
+only for regeneration). No stock preview images are included.
+
+If the provider's raw vehicle classification is incorrect, the General preferences
+accept explicit display corrections using `route-id=MODE`, separated by commas.
+Rules are scoped to the current provider and do not change the routing data.
+The Bonn demo example corrects the regular Stadtbahn 66 route ID
+`de-DELFI_de:vrs:66:103_3=SUBWAY`, which was returned as BUS despite the [operator's
+published Stadtbahn service](https://www.swb-busundbahn.de/fahrplaene/wiederinbetriebnahme-stadtbahnen/details/so-faehrt-die-linie-66-aktuell/).
+Separately identified replacement buses, such as BE66, retain their vehicle mode.
+Remove an override if the operator's service or the data source changes.
+
 ### Location modes
 
 | `location-mode`     | Behaviour                                                                           |
@@ -232,6 +279,8 @@ in the development environment, and `v6.vbb.transport.rest` covers Berlin/Brande
 | `lib/ptwService.js`            | Poll timer, three section tasks, state snapshot, error propagation                        |
 | `lib/ptwDesktop.js`, `lib/ptwBoard.js`, `stylesheet.css` | Desktop/popup actors, direction, station distance ordering and styling |
 | `lib/ptwAlerts.js`             | Work-context scheduling, door-to-door filtering and notification text |
+| `lib/ptwWeather.js`            | Approximate forecasts, rain-episode detection and warning text |
+| `lib/ptwIcons.js`, `icons/`    | Original vehicle pictograms and GNOME display helpers |
 | `lib/ptwCache.js`              | Expiring request cache and in-flight request coalescing |
 | `lib/ptwIndicator.js`          | Panel button embedding the shared cards                                                            |
 | `lib/ptwFormat.js`             | Pure formatting/parsing helpers (no GNOME Shell imports)                                  |
@@ -248,6 +297,8 @@ gjs tests/test_ptwFormat.js                              # offline, uses tests/f
 gjs tests/test_api_live.js                               # network: API client end to end
 PTW_SCHEMA_DIR=/tmp/ptw-schemas-test GSETTINGS_BACKEND=memory \
     gjs tests/test_service_live.js                       # network: real PtwService incl. GeoClue error path
+PTW_SCHEMA_DIR=/tmp/ptw-schemas-test GSETTINGS_BACKEND=memory \
+    gjs tests/test_weather_live.js                       # network: approximate public weather grid
 glib-compile-schemas --strict schemas
 gjs tests/test_prefs_build.js                 # GTK: builds the preferences widget tree
 ```
@@ -294,6 +345,10 @@ DASH uses [Transitous](https://transitous.org/), a volunteer-operated public tra
 service with data provided by the [listed transit data sources](https://transitous.org/sources/).
 Routing also uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Please respect the [Transitous API usage policy](https://transitous.org/api/).
+The optional weather feature uses forecast data by [Open-Meteo](https://open-meteo.com/),
+licensed [CC BY 4.0](https://open-meteo.com/en/license). DASH derives hourly-equivalent
+rain intensity from the returned fifteen-minute accumulation values. See the
+[Open-Meteo terms for non-commercial API use](https://open-meteo.com/en/terms).
 Recorded transit test fixtures are attributed to the same data sources; source-specific
 conditions apply to the underlying data.
 

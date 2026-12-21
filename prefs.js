@@ -282,6 +282,7 @@ var PtwPrefsPage = class PtwPrefsPage {
     section.add(Gtk.LinkButton.new_with_label('https://transitous.org/sources/', 'Transitous data sources and attribution'));
     section.add(Gtk.LinkButton.new_with_label('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors'));
     this._intSpin(section, 'Request timeout (s)', 'request-timeout-seconds', 3, 60, 1);
+    this._buildModeOverrides(section);
     this._intSpin(section, 'Minimum departure lead (min)', 'minimum-departure-minutes', 0, 60, 1);
     this._intSpin(section, 'Departures per stop', 'departures-per-stop', 1, 20, 1);
     this._intSpin(section, 'Nearby stops', 'nearby-stops-count', 1, 5, 1);
@@ -289,6 +290,46 @@ var PtwPrefsPage = class PtwPrefsPage {
     this._check(section, 'Show departures near the current location', 'show-nearby-departures');
     this._check(section, 'Show departures of favourite stops', 'show-favourite-departures');
     this._check(section, 'Show connections', 'show-connections');
+  }
+
+  /**
+   * Edit route-specific display corrections for the current transport provider.
+   * @param {Gtk.Box} section General preferences.
+   */
+  _buildModeOverrides(section) {
+    const entry = new Gtk.Entry({ hexpand: true, placeholder_text: 'route-id=SUBWAY' });
+    const status = new Gtk.Label({ label: '', xalign: 0, wrap: true });
+    const load = () => {
+      const provider = this._settings.get_string('provider-base-url');
+      entry.set_text(this._settings.get_strv('route-mode-overrides')
+        .map(rule => rule.split('|')).filter(parts => parts.length === 3 && parts[0] === provider)
+        .map(parts => parts[1] + '=' + parts[2]).join(', '));
+    };
+    load();
+    this._settings.connect('changed::provider-base-url', load);
+    const commit = () => {
+      const provider = this._settings.get_string('provider-base-url');
+      const rules = this._settings.get_strv('route-mode-overrides')
+        .filter(rule => rule.split('|')[0] !== provider);
+      for (const item of entry.get_text().split(',').map(part => part.trim()).filter(Boolean)) {
+        const [id, mode] = item.split('=');
+        if (!id || !mode || !Object.prototype.hasOwnProperty.call(PtwFormat.MODE_LABELS, mode.trim())) {
+          status.set_text('Use route-id=MODE, for example route-id=SUBWAY. No changes applied.');
+          return;
+        }
+        rules.push(provider + '|' + id.trim() + '|' + mode.trim());
+      }
+      this._settings.set_strv('route-mode-overrides', rules);
+      status.set_text('Vehicle display corrections saved.');
+    };
+    entry.connect('activate', commit);
+    const apply = new Gtk.Button({ label: 'Apply' });
+    apply.connect('clicked', commit);
+    const row = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6 });
+    row.add(entry);
+    row.add(apply);
+    this._row(section, 'Vehicle mode overrides', row);
+    section.add(status);
   }
 
   /**
@@ -401,6 +442,7 @@ var PtwPrefsPage = class PtwPrefsPage {
       work.set_text(result.latitude + ',' + result.longitude));
 
     this._buildAlertControls(section);
+    this._buildWeatherControls(section);
 
     this._settings.connect('changed::home-stop', () => this._refreshEndpoints());
     this._settings.connect('changed::work-stop', () => this._refreshEndpoints());
@@ -572,6 +614,37 @@ var PtwPrefsPage = class PtwPrefsPage {
       label: 'Alerts check when Work is selected. If you change providers, turn alerts off and on to approve sending the address coordinates to the new provider.',
       xalign: 0, wrap: true,
     }));
+  }
+
+  /**
+   * Configure approximate-location weather alerts and provider consent.
+   * @param {Gtk.Box} section Connections preferences.
+   */
+  _buildWeatherControls(section) {
+    const enable = new Gtk.CheckButton({
+      label: 'Pre-rain alerts (send approximate Home and Work locations to the weather provider)',
+      active: this._settings.get_boolean('weather-enabled'),
+    });
+    enable.connect('toggled', () => {
+      const active = enable.get_active();
+      if (active) {
+        this._settings.set_string('weather-consented-provider', this._settings.get_string('weather-provider-url'));
+        this._settings.set_double('weather-last-check', 0);
+      }
+      this._settings.set_boolean('weather-enabled', active);
+    });
+    section.add(enable);
+    this._textEntry(section, 'Weather provider URL', 'weather-provider-url');
+    this._intSpin(section, 'Rain alert start hour', 'weather-start-hour', 0, 23, 1);
+    this._intSpin(section, 'Rain check interval (min)', 'weather-check-interval-minutes', 5, 120, 5);
+    this._intSpin(section, 'Rain warning lookahead (min)', 'weather-lookahead-minutes', 15, 180, 15);
+    this._doubleSpin(section, 'Heavy rain threshold (mm/h equivalent)', 'weather-heavy-rain-rate', 0.5, 100, 0.5, 1);
+    this._intSpin(section, 'Arrive before rain (min)', 'weather-arrival-buffer-minutes', 0, 30, 1);
+    section.add(new Gtk.Label({
+      label: 'Forecasts use coordinates rounded to 0.1°. Rain alerts are independent of evening alerts. Journey suggestions use the authorized commute provider and existing trip constraints. Re-enable rain alerts after changing weather provider.',
+      xalign: 0, wrap: true,
+    }));
+    section.add(Gtk.LinkButton.new_with_label('https://open-meteo.com/', 'Weather data by Open-Meteo (CC BY 4.0)'));
   }
 
   /**

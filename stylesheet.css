@@ -33,3 +33,6 @@
 .ptw-time { color: #5e2750; }
 .ptw-mode-icon { font-size: 15px; min-width: 20px; }
 .ptw-preferred { color: #a64222; font-size: 12px; font-weight: bold; }
+
+.ptw-panel-content { spacing: 5px; }
+.ptw-journey-modes { spacing: 4px; }

@@ -339,6 +339,39 @@ settings.set_int('nearby-movement-metres', 100);
   service.destroy();
 }
 
+// --- Scenario 5: rain notification stays available even if no route fits ---
+print('\n# scenario 5: rain journey deadline and fallback warning');
+settings.set_boolean('weather-enabled', true);
+settings.set_string('station-origin', 'work-home');
+settings.set_boolean('show-connections', true);
+settings.set_string('alert-consented-provider', settings.get_string('provider-base-url'));
+{
+  const service = new PtwService.PtwService(settings);
+  const now = Date.now();
+  const iso = minute => new Date(now + minute * 60000).toISOString();
+  const event = { start: now + 50 * 60000, end: now + 65 * 60000, rate: 10 };
+  const makeJourney = arrival => ({
+    startIso: iso(15), endIso: iso(arrival), transfers: 0,
+    legs: [
+      { mode: 'WALK', line: '', tripId: null, cancelled: false, startIso: iso(15), endIso: iso(20) },
+      { mode: 'BUS', line: '607', tripId: 'rain-trip', cancelled: false, fromStopId: 'sample',
+        fromName: 'Sample stop', scheduledStartIso: iso(20), startIso: iso(20), endIso: iso(arrival - 5) },
+      { mode: 'WALK', line: '', tripId: null, cancelled: false, startIso: iso(arrival - 5), endIso: iso(arrival) },
+    ],
+  });
+  const state = { rainAlert: null, errors: [], connections: [] };
+  let completed = 0;
+  const api = { plan(from, to, options, callback) { callback(null, [makeJourney(40)]); } };
+  service._planBeforeRain(api, state, service._generation, event, () => { completed++; });
+  check('rain recommendation arrives before the five-minute buffer', state.rainAlert.candidate &&
+    state.rainAlert.candidate.end <= event.start - 5 * 60000);
+  const lateApi = { plan(from, to, options, callback) { callback(null, [makeJourney(47)]); } };
+  service._planBeforeRain(lateApi, state, service._generation, event, () => { completed++; });
+  check('rain warning retained if route arrives too late', !!state.rainAlert && state.rainAlert.candidate === null);
+  check('both route checks completed', completed === 2);
+  service.destroy();
+}
+
 print('\npassed: ' + passed + ', failed: ' + failed);
 if (failed > 0)
   System.exit(1);

@@ -34,6 +34,7 @@ set_key nearby-movement-metres 100
 set_key display-refresh-interval-seconds 30
 set_key priority-arrival-refresh-seconds 600
 set_key priority-arrival-window-minutes 90
+set_key route-mode-overrides "['https://api.transitous.org/api/v1|de-DELFI_de:vrs:66:103_3|SUBWAY']"
 set_key priority-stop "'Centre|Bonn Hbf|at-Railway-Current-Reference-Data-2027_de:05314:61101:7:71'"
 set_key request-timeout-seconds 15
 set_key departures-per-stop 5
@@ -61,6 +62,7 @@ set_key home-stop "'Home|Bonn Beuel Bf|at-Railway-Current-Reference-Data-2027_de
 set_key work-stop "'Work|Bonn Hbf|at-Railway-Current-Reference-Data-2027_de:05314:61101:7:71'"
 set_key favourite-stops "['Bonn Beuel Bf|Bonn Beuel Bf|at-Railway-Current-Reference-Data-2027_de:05314:65101:7:71', 'Bonn Hbf|Bonn Hbf|at-Railway-Current-Reference-Data-2027_de:05314:61101:7:71']"
 set_key alert-enabled false
+set_key weather-enabled false
 
 echo
 echo "Demo configured. Open DASH preferences to select your own addresses and enable alerts."

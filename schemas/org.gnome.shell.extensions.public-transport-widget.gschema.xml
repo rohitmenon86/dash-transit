@@ -27,6 +27,55 @@
       <default>"auto"</default>
       <summary>Automatic location or explicitly selected departure origin</summary>
     </key>
+    <key name="weather-enabled" type="b">
+      <default>false</default>
+      <summary>Enable pre-rain commute notifications</summary>
+    </key>
+    <key name="weather-provider-url" type="s">
+      <default>"https://api.open-meteo.com/v1"</default>
+      <summary>Open-Meteo compatible weather forecast base URL</summary>
+    </key>
+    <key name="weather-consented-provider" type="s">
+      <default>""</default>
+      <summary>Weather provider permitted to receive rounded city-level coordinates</summary>
+    </key>
+    <key name="weather-start-hour" type="i">
+      <default>16</default>
+      <range min="0" max="23"/>
+      <summary>Earliest local hour for pre-rain checks</summary>
+    </key>
+    <key name="weather-check-interval-minutes" type="i">
+      <default>15</default>
+      <range min="5" max="120"/>
+      <summary>Minutes between forecast requests</summary>
+    </key>
+    <key name="weather-lookahead-minutes" type="i">
+      <default>60</default>
+      <range min="15" max="180"/>
+      <summary>Minutes ahead in which a forecast downpour can trigger an alert</summary>
+    </key>
+    <key name="weather-heavy-rain-rate" type="d">
+      <default>7.5</default>
+      <range min="0.5" max="100.0"/>
+      <summary>Minimum liquid rain rate in millimetres per hour equivalent over fifteen minutes</summary>
+    </key>
+    <key name="weather-arrival-buffer-minutes" type="i">
+      <default>5</default>
+      <range min="0" max="30"/>
+      <summary>Desired arrival margin before the forecast rain window</summary>
+    </key>
+    <key name="weather-last-check" type="d">
+      <default>0.0</default>
+      <summary>Last forecast request time in epoch milliseconds</summary>
+    </key>
+    <key name="weather-last-alert-start" type="d">
+      <default>0.0</default>
+      <summary>Start of the last notified rain episode</summary>
+    </key>
+    <key name="weather-last-alert-end" type="d">
+      <default>0.0</default>
+      <summary>End of the last notified rain episode</summary>
+    </key>
     <key name="alert-enabled" type="b">
       <default>false</default>
       <summary>Enable evening door-to-door commute notifications</summary>
@@ -77,6 +126,11 @@
       <default>30</default>
       <range min="15" max="60"/>
       <summary>Seconds between local countdown updates without network access</summary>
+    </key>
+    <key name="route-mode-overrides" type="as">
+      <default>[]</default>
+      <summary>Explicit display-mode corrections for provider route IDs</summary>
+      <description>Each entry uses "provider base URL|route ID|display mode". Provider data is retained for routing.</description>
     </key>
     <key name="priority-stop" type="s">
       <default>""</default>
